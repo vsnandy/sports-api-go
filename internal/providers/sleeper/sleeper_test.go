@@ -293,7 +293,7 @@ func TestUserIDLookedUpOnce(t *testing.T) {
 
 func TestLeagueRankOrdering(t *testing.T) {
 	st := func(w int, fpts, dec int) rosterSettingsJSON {
-		return rosterSettingsJSON{Wins: w, Fpts: fpts, FptsDecimal: dec}
+		return rosterSettingsJSON{Wins: w, Losses: 13 - w, Fpts: fpts, FptsDecimal: dec}
 	}
 	rs := []rosterJSON{
 		{RosterID: 4, Settings: st(8, 1000, 0)},
