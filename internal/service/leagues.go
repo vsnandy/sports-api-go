@@ -46,7 +46,12 @@ func (s *Service) League(ctx context.Context, leagueID string, season int) (doma
 	if err != nil {
 		return domain.League{}, domain.Meta{}, err
 	}
-	return league, domain.Meta{Season: league.Season}, nil
+	// Week is the current NFL week, best effort: 0 in the offseason or if state is unavailable.
+	var week int
+	if st, err := s.state(ctx); err == nil {
+		week = st.Week
+	}
+	return league, domain.Meta{Season: league.Season, Week: week}, nil
 }
 
 func (s *Service) Rosters(ctx context.Context, leagueID string, season int) ([]domain.Roster, domain.Meta, error) {

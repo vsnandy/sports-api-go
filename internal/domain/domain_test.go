@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -67,5 +68,17 @@ func TestUpstreamErrorMessage(t *testing.T) {
 	wrapped := &UpstreamError{Provider: "sleeper", Err: ErrNotFound}
 	if !errors.Is(wrapped, ErrNotFound) {
 		t.Fatal("UpstreamError should unwrap to its Err")
+	}
+}
+
+func TestTeamStandingJSON(t *testing.T) {
+	b, err := json.Marshal(Team{ID: "1", Record: Record{Wins: 9, Losses: 4}, Rank: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"record":{"wins":9,"losses":4,"ties":0}`, `"rank":3`} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("json %s missing %s", b, want)
+		}
 	}
 }

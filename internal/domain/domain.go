@@ -39,13 +39,25 @@ type League struct {
 	DerivedStats      []DerivedStat           `json:"derivedStats"`
 	UnsupportedRules  []string                `json:"unsupportedRules"`
 	RosterSlots       []string                `json:"rosterSlots"`
+	// PlayoffStartWeek is the first playoff week; 0 when the platform doesn't say.
+	PlayoffStartWeek int `json:"playoffStartWeek"`
+	PlayoffTeams     int `json:"playoffTeams"`
 }
 
 type Team struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Owner string `json:"owner"`
-	Mine  bool   `json:"mine"` // the configured user's team
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Owner  string `json:"owner"`
+	Mine   bool   `json:"mine"` // the configured user's team
+	Record Record `json:"record"`
+	Rank   int    `json:"rank"` // current standing, 1-based; 0 when unknown
+}
+
+// Record is a team's win-loss-tie record.
+type Record struct {
+	Wins   int `json:"wins"`
+	Losses int `json:"losses"`
+	Ties   int `json:"ties"`
 }
 
 // ScoringRules maps a Sleeper stat key to points per unit of that stat.

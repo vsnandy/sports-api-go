@@ -32,6 +32,9 @@ League IDs look like `espn:123456` or `sleeper:987654321`.
   per-position replacements (e.g. ESPN's D/ST scoring); `derivedStats` are tier/step
   stats computed from raw stats (e.g. points-allowed tiers); `unsupportedRules` lists
   scoring rules the engine couldn't translate.
+- League detail also has `playoffStartWeek` and `playoffTeams` (0 when the platform doesn't say),
+  and each team has a `record` (wins/losses/ties) and a 1-based `rank`. `meta.week` on league
+  detail is the current NFL week (omitted in the offseason).
 - `make scoreaudit ARGS='-league espn:<id> ...'` compares the engine's points with
   ESPN's own, per stat ID. It needs ESPN cookies (`ESPN_S2`/`ESPN_SWID` in the
   environment, or the SSM parameters) and exits non-zero when fewer than 98% of

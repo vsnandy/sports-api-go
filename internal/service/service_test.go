@@ -87,6 +87,19 @@ func TestLeagueCached(t *testing.T) {
 	}
 }
 
+func TestLeagueMetaCarriesCurrentWeek(t *testing.T) {
+	f := newFixture()
+	_, meta, err := f.svc.League(ctx, "espn:123456", 0)
+	if err != nil || meta.Week != 3 {
+		t.Fatalf("meta = %+v, %v; want Week 3", meta, err)
+	}
+	f = newFixture()
+	f.state.st = domain.SeasonState{Season: 2026, Week: 0}
+	if _, meta, _ = f.svc.League(ctx, "espn:123456", 0); meta.Week != 0 {
+		t.Fatalf("offseason meta.Week = %d, want 0", meta.Week)
+	}
+}
+
 func TestRostersResolvePlayers(t *testing.T) {
 	f := newFixture()
 	rs, meta, err := f.svc.Rosters(ctx, "espn:123456", 0)
