@@ -225,7 +225,7 @@ func TestRootingNoSharedPlayers(t *testing.T) {
 }
 
 func TestRootingBeforeRedeploy(t *testing.T) {
-	// espn:1 carries no mine flag (an API predating it); sleeper:2 is a 404
+	// espn:1 carries no mine flag (an API predating it); sleeper:2 has no routes
 	routes := map[string]string{
 		"/v1/nfl/leagues":                 `{"data":[{"id":"espn:1","platform":"espn","season":2026,"name":"Office League"},{"id":"sleeper:2","platform":"sleeper","season":2026,"name":"Dynasty"}],"meta":{"season":2026,"warnings":[]}}`,
 		"/v1/nfl/leagues/espn:1":          strings.Replace(leagueJSON, `"mine":true,`, ``, 1),
@@ -235,7 +235,7 @@ func TestRootingBeforeRedeploy(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("status %d: %s", code, body)
 	}
-	mustContain(t, body, "Office League: couldn&#39;t find your team", "Dynasty: route not found", "No shared players this week.")
+	mustContain(t, body, "Office League: couldn&#39;t find your team", "Dynasty: upstream down", "No shared players this week.")
 }
 
 func TestLeaguesPageLinksRooting(t *testing.T) {
