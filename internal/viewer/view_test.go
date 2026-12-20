@@ -76,3 +76,55 @@ func TestBuildLeagueViewFlags(t *testing.T) {
 		t.Errorf("bench row = %+v", b)
 	}
 }
+
+func TestOrdinal(t *testing.T) {
+	for n, want := range map[int]string{1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 11: "11th", 12: "12th", 13: "13th", 21: "21st", 22: "22nd", 23: "23rd", 101: "101st", 111: "111th"} {
+		if got := ordinal(n); got != want {
+			t.Errorf("ordinal(%d) = %q, want %q", n, got, want)
+		}
+	}
+}
+
+func TestRecordText(t *testing.T) {
+	if got := recordText(domain.Record{Wins: 9, Losses: 4}); got != "9-4" {
+		t.Errorf("no ties = %q", got)
+	}
+	if got := recordText(domain.Record{Wins: 9, Losses: 3, Ties: 1}); got != "9-3-1" {
+		t.Errorf("ties = %q", got)
+	}
+}
+
+func TestIsPlayoffWeek(t *testing.T) {
+	for _, c := range []struct {
+		start, week int
+		want        bool
+	}{{15, 15, true}, {15, 14, false}, {15, 18, true}, {0, 17, false}} {
+		if got := isPlayoffWeek(c.start, c.week); got != c.want {
+			t.Errorf("isPlayoffWeek(%d, %d) = %v, want %v", c.start, c.week, got, c.want)
+		}
+	}
+}
+
+func TestBuildLeagueViewStanding(t *testing.T) {
+	team := func(mine bool, rank int) domain.Team {
+		return domain.Team{ID: "1", Name: "A", Mine: mine, Rank: rank, Record: domain.Record{Wins: 9, Losses: 4}}
+	}
+	cases := []struct {
+		name     string
+		lg       domain.League
+		week     int
+		standing string
+		playoffs bool
+	}{
+		{"mine ranked", domain.League{Teams: []domain.Team{team(true, 3)}, PlayoffStartWeek: 15}, 15, "3rd · 9-4", true},
+		{"before playoffs", domain.League{Teams: []domain.Team{team(true, 3)}, PlayoffStartWeek: 15}, 14, "3rd · 9-4", false},
+		{"no mine team", domain.League{Teams: []domain.Team{team(false, 3)}, PlayoffStartWeek: 15}, 15, "", true},
+		{"rank unknown", domain.League{Teams: []domain.Team{team(true, 0)}}, 15, "", false},
+	}
+	for _, c := range cases {
+		v := buildLeagueView(c.lg, nil, Meta{Week: c.week}, 14)
+		if v.Standing != c.standing || v.Playoffs != c.playoffs || v.CurrentWeek != 14 {
+			t.Errorf("%s: standing %q playoffs %v current %d; want %q %v 14", c.name, v.Standing, v.Playoffs, v.CurrentWeek, c.standing, c.playoffs)
+		}
+	}
+}

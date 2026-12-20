@@ -24,6 +24,7 @@ type appearance struct {
 	League, Href string
 	For          bool
 	Points       *float64
+	Playoff      bool // the viewed week is a playoff week in this league
 }
 
 type rootingPlayer struct {
@@ -95,7 +96,8 @@ func buildRooting(season, reqWeek int, lws []leagueWeek, warnings []string, link
 			continue
 		}
 		v.Counted++
-		href := links.league(lw.ID, v.Week)
+		href := fmt.Sprintf("/league/%s?week=%d", url.PathEscape(lw.ID), v.Week)
+		playoff := isPlayoffWeek(lw.League.PlayoffStartWeek, v.Week)
 		add := func(s domain.MatchupSide, isFor bool) {
 			for _, e := range s.Roster.Starters {
 				key := playerKey(e.Player, lw.Platform)
@@ -108,7 +110,7 @@ func buildRooting(season, reqWeek int, lws []leagueWeek, warnings []string, link
 						Initials: Initials(e.Player.Name), IsDEF: e.Player.Position == "DEF", key: key}
 					byKey[key] = p
 				}
-				p.Apps = append(p.Apps, appearance{League: lw.Name, Href: href, For: isFor, Points: e.Points})
+				p.Apps = append(p.Apps, appearance{League: lw.Name, Href: href, For: isFor, Points: e.Points, Playoff: playoff})
 				if isFor {
 					p.For++
 				} else {

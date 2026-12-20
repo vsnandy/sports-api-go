@@ -3,6 +3,7 @@
   "seasonId": 2026,
   "settings": {
     "name": "Office League",
+    "scheduleSettings": {"matchupPeriodCount": 14, "playoffTeamCount": 6},
     "rosterSettings": {"lineupSlotCounts": {"0": 1, "2": 2, "4": 2, "6": 1, "23": 1, "16": 1, "17": 1, "20": 6, "21": 1, "7": 0}},
     "scoringSettings": {"scoringItems": [
       {"statId": 3, "points": 0.04},
@@ -14,13 +15,13 @@
   },
   "members": [{"id": "{AAA}", "displayName": "varun"}, {"id": "{BBB}", "displayName": "alex"}],
   "teams": [
-    {"id": 1, "name": "Team Varun", "owners": ["{AAA}"], "roster": {"entries": [
+    {"id": 1, "name": "Team Varun", "owners": ["{AAA}"], "playoffSeed": 3, "record": {"overall": {"wins": 9, "losses": 4, "ties": 0}}, "roster": {"entries": [
       {"playerId": 4262921, "lineupSlotId": 20, "playerPoolEntry": {"player": {"fullName": "Justin Jefferson", "defaultPositionId": 3, "proTeamId": 16}}},
       {"playerId": -16012, "lineupSlotId": 16, "playerPoolEntry": {"player": {"fullName": "Chiefs D/ST", "defaultPositionId": 16, "proTeamId": 12}}},
       {"playerId": 3139477, "lineupSlotId": 0, "playerPoolEntry": {"player": {"fullName": "Patrick Mahomes", "defaultPositionId": 1, "proTeamId": 12}}},
       {"playerId": 9999999, "lineupSlotId": 21, "playerPoolEntry": {"player": {"fullName": "Rookie Guy", "defaultPositionId": 2, "proTeamId": 0}}}
     ]}},
-    {"id": 2, "location": "Alex's", "nickname": "Aces", "owners": ["{BBB}"], "roster": {"entries": []}}
+    {"id": 2, "location": "Alex's", "nickname": "Aces", "owners": ["{BBB}"], "playoffSeed": 5, "record": {"overall": {"wins": 8, "losses": 5, "ties": 1}}, "roster": {"entries": []}}
   ],
   "schedule": [
     {"matchupPeriodId": 2, "home": {"teamId": 1, "totalPoints": 90}, "away": {"teamId": 2, "totalPoints": 80}},

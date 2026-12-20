@@ -18,6 +18,10 @@ type leagueJSON struct {
 	Season          string             `json:"season"`
 	ScoringSettings map[string]float64 `json:"scoring_settings"`
 	RosterPositions []string           `json:"roster_positions"`
+	Settings        struct {
+		PlayoffWeekStart int `json:"playoff_week_start"` // 0 when unset
+		PlayoffTeams     int `json:"playoff_teams"`
+	} `json:"settings"`
 }
 
 type userJSON struct {
@@ -29,13 +33,56 @@ type userJSON struct {
 }
 
 type rosterJSON struct {
-	RosterID int      `json:"roster_id"`
-	OwnerID  string   `json:"owner_id"`
-	CoOwners []string `json:"co_owners"`
-	Starters []string `json:"starters"`
-	Players  []string `json:"players"`
-	Reserve  []string `json:"reserve"`
-	Taxi     []string `json:"taxi"`
+	RosterID int                `json:"roster_id"`
+	OwnerID  string             `json:"owner_id"`
+	CoOwners []string           `json:"co_owners"`
+	Starters []string           `json:"starters"`
+	Players  []string           `json:"players"`
+	Reserve  []string           `json:"reserve"`
+	Taxi     []string           `json:"taxi"`
+	Settings rosterSettingsJSON `json:"settings"`
+}
+
+type rosterSettingsJSON struct {
+	Wins        int `json:"wins"`
+	Losses      int `json:"losses"`
+	Ties        int `json:"ties"`
+	Fpts        int `json:"fpts"`
+	FptsDecimal int `json:"fpts_decimal"`
+}
+
+// winPct counts a tie as half a win; 0 before any game.
+func winPct(s rosterSettingsJSON) float64 {
+	games := s.Wins + s.Losses + s.Ties
+	if games == 0 {
+		return 0
+	}
+	return (float64(s.Wins) + 0.5*float64(s.Ties)) / float64(games)
+}
+
+// rankRosters ranks rosters by win percentage (ties count half), then points for, then lower roster ID, since
+// Sleeper reports no rank itself. It maps roster ID to a 1-based rank.
+func rankRosters(rs []rosterJSON) map[int]int {
+	sorted := slices.Clone(rs)
+	slices.SortFunc(sorted, func(a, b rosterJSON) int {
+		return cmp.Or(
+			cmp.Compare(winPct(b.Settings), winPct(a.Settings)),
+			cmp.Compare(b.Settings.Fpts*100+b.Settings.FptsDecimal, a.Settings.Fpts*100+a.Settings.FptsDecimal),
+			cmp.Compare(a.RosterID, b.RosterID),
+		)
+	})
+	out := make(map[int]int, len(sorted))
+	played := slices.ContainsFunc(rs, func(r rosterJSON) bool {
+		return r.Settings.Wins+r.Settings.Losses+r.Settings.Ties > 0
+	})
+	for i, r := range sorted {
+		if !played { // preseason: a rank would just follow roster ID
+			out[r.RosterID] = 0
+			continue
+		}
+		out[r.RosterID] = i + 1
+	}
+	return out
 }
 
 type matchupJSON struct {
@@ -94,6 +141,7 @@ func (c *Client) League(ctx context.Context, nativeID string, _ int) (domain.Lea
 	for _, u := range users {
 		byUser[u.UserID] = u
 	}
+	ranks := rankRosters(rosters)
 	teams := make([]domain.Team, 0, len(rosters))
 	for _, r := range rosters {
 		u := byUser[r.OwnerID]
@@ -105,7 +153,9 @@ func (c *Client) League(ctx context.Context, nativeID string, _ int) (domain.Lea
 			name = fmt.Sprintf("Team %d", r.RosterID)
 		}
 		mine := r.OwnerID == uid || slices.Contains(r.CoOwners, uid)
-		teams = append(teams, domain.Team{ID: strconv.Itoa(r.RosterID), Name: name, Owner: u.DisplayName, Mine: mine})
+		teams = append(teams, domain.Team{ID: strconv.Itoa(r.RosterID), Name: name, Owner: u.DisplayName, Mine: mine,
+			Record: domain.Record{Wins: r.Settings.Wins, Losses: r.Settings.Losses, Ties: r.Settings.Ties},
+			Rank:   ranks[r.RosterID]})
 	}
 	scoring := domain.ScoringRules(l.ScoringSettings)
 	if scoring == nil {
@@ -116,6 +166,7 @@ func (c *Client) League(ctx context.Context, nativeID string, _ int) (domain.Lea
 		Sport: domain.SportNFL, Season: season, Name: l.Name, Teams: teams,
 		Scoring: scoring, ScoringByPosition: map[string]domain.ScoringRules{},
 		DerivedStats: []domain.DerivedStat{}, UnsupportedRules: []string{}, RosterSlots: l.RosterPositions,
+		PlayoffStartWeek: l.Settings.PlayoffWeekStart, PlayoffTeams: l.Settings.PlayoffTeams,
 	}, nil
 }
 

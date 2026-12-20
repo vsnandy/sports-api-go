@@ -22,6 +22,10 @@ type leagueJSON struct {
 		ScoringSettings struct {
 			ScoringItems []scoringItemJSON `json:"scoringItems"`
 		} `json:"scoringSettings"`
+		ScheduleSettings struct {
+			MatchupPeriodCount int `json:"matchupPeriodCount"` // regular-season weeks
+			PlayoffTeamCount   int `json:"playoffTeamCount"`
+		} `json:"scheduleSettings"`
 	} `json:"settings"`
 	Members []struct {
 		ID          string `json:"id"`
@@ -44,6 +48,11 @@ type teamJSON struct {
 	Nickname string      `json:"nickname"`
 	Owners   []string    `json:"owners"`
 	Roster   *rosterJSON `json:"roster"`
+	// PlayoffSeed is the team's current standing (the seed it would get today).
+	PlayoffSeed int `json:"playoffSeed"`
+	Record      struct {
+		Overall struct{ Wins, Losses, Ties int } `json:"overall"`
+	} `json:"record"`
 }
 
 // displayName prefers the modern "name" field, falling back to location + nickname.
@@ -126,10 +135,18 @@ func (c *Client) League(ctx context.Context, nativeID string, season int) (domai
 			owner = names[t.Owners[0]]
 		}
 		mine := c.swid != "" && slices.ContainsFunc(t.Owners, func(o string) bool { return normSWID(o) == c.swid })
-		teams = append(teams, domain.Team{ID: strconv.Itoa(t.ID), Name: t.displayName(), Owner: owner, Mine: mine})
+		teams = append(teams, domain.Team{ID: strconv.Itoa(t.ID), Name: t.displayName(), Owner: owner, Mine: mine,
+			Record: domain.Record{Wins: t.Record.Overall.Wins, Losses: t.Record.Overall.Losses, Ties: t.Record.Overall.Ties},
+			Rank:   t.PlayoffSeed})
 	}
+	clearUnplayedRanks(teams)
 	conv := convertScoring(l.Settings.ScoringSettings.ScoringItems)
+	playoffStart := 0
+	if n := l.Settings.ScheduleSettings.MatchupPeriodCount; n > 0 {
+		playoffStart = n + 1
+	}
 	return domain.League{
+		PlayoffStartWeek: playoffStart, PlayoffTeams: l.Settings.ScheduleSettings.PlayoffTeamCount,
 		ID: domain.LeagueID(domain.PlatformESPN, nativeID), Platform: domain.PlatformESPN,
 		Sport: domain.SportNFL, Season: season, Name: l.Settings.Name, Teams: teams,
 		Scoring: conv.rules, ScoringByPosition: conv.byPosition, DerivedStats: conv.derived,
@@ -401,4 +418,15 @@ func breakdownFromApplied(applied map[string]float64) map[string]float64 {
 // team owner's member ID compare equal however either is written.
 func normSWID(s string) string {
 	return strings.ToLower(strings.Trim(strings.TrimSpace(s), "{}"))
+}
+
+// clearUnplayedRanks zeroes every rank when no team has played a game: ESPN seeds teams
+// before the season starts, and that seed isn't a standing.
+func clearUnplayedRanks(teams []domain.Team) {
+	if slices.ContainsFunc(teams, func(t domain.Team) bool { return t.Record.Wins+t.Record.Losses+t.Record.Ties > 0 }) {
+		return
+	}
+	for i := range teams {
+		teams[i].Rank = 0
+	}
 }

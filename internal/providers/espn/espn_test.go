@@ -76,7 +76,13 @@ func TestLeague(t *testing.T) {
 	if l.ID != "espn:123456" || l.Name != "Office League" || l.Season != 2026 || l.Platform != domain.PlatformESPN {
 		t.Fatalf("header = %+v", l)
 	}
-	wantTeams := []domain.Team{{ID: "1", Name: "Team Varun", Owner: "varun", Mine: true}, {ID: "2", Name: "Alex's Aces", Owner: "alex"}}
+	wantTeams := []domain.Team{
+		{ID: "1", Name: "Team Varun", Owner: "varun", Mine: true, Record: domain.Record{Wins: 9, Losses: 4}, Rank: 3},
+		{ID: "2", Name: "Alex's Aces", Owner: "alex", Record: domain.Record{Wins: 8, Losses: 5, Ties: 1}, Rank: 5},
+	}
+	if l.PlayoffStartWeek != 15 || l.PlayoffTeams != 6 {
+		t.Errorf("playoffs = start %d, teams %d; want 15, 6", l.PlayoffStartWeek, l.PlayoffTeams)
+	}
 	if !reflect.DeepEqual(l.Teams, wantTeams) {
 		t.Errorf("Teams = %+v", l.Teams)
 	}
@@ -281,5 +287,18 @@ func TestLeagueDoesNotExposeSWID(t *testing.T) {
 	}
 	if !strings.Contains(string(b), `"mine":true`) {
 		t.Errorf("league JSON missing mine flag: %s", b)
+	}
+}
+
+func TestLeagueRankUnknownBeforeAnyGames(t *testing.T) {
+	teams := []domain.Team{{ID: "1", Rank: 1}, {ID: "2", Rank: 2}}
+	clearUnplayedRanks(teams)
+	if teams[0].Rank != 0 || teams[1].Rank != 0 {
+		t.Fatalf("ranks = %d, %d; want 0 (unknown) when no games played", teams[0].Rank, teams[1].Rank)
+	}
+	teams = []domain.Team{{ID: "1", Rank: 1, Record: domain.Record{Wins: 1}}, {ID: "2", Rank: 2}}
+	clearUnplayedRanks(teams)
+	if teams[0].Rank != 1 || teams[1].Rank != 2 {
+		t.Fatalf("ranks = %d, %d; want unchanged once a game is played", teams[0].Rank, teams[1].Rank)
 	}
 }

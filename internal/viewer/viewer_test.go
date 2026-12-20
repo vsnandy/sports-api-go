@@ -13,10 +13,11 @@ import (
 )
 
 const leagueJSON = `{"data":{"id":"espn:1","platform":"espn","sport":"nfl","season":2026,"name":"Office League",
- "teams":[{"id":"1","name":"Team Varun","owner":"v"},{"id":"2","name":"Alex's Aces","owner":"a"}],
+ "playoffStartWeek":3,"playoffTeams":6,
+ "teams":[{"id":"1","name":"Team Varun","owner":"v","mine":true,"rank":3,"record":{"wins":9,"losses":4,"ties":0}},{"id":"2","name":"Alex's Aces","owner":"a"}],
  "scoring":{"pass_td":4,"sack":0},"scoringByPosition":{"DEF":{"sack":1}},
  "derivedStats":[{"key":"espn_pa_14_17","from":"pts_allow","min":14,"max":17},{"key":"espn_pass_yd_per_25","from":"pass_yd","min":0,"max":null,"step":25}],
- "unsupportedRules":["espn stat 93 (6 pts)"],"rosterSlots":["QB","DEF","BN"]},"meta":{"season":2026,"warnings":[]}}`
+ "unsupportedRules":["espn stat 93 (6 pts)"],"rosterSlots":["QB","DEF","BN"]},"meta":{"season":2026,"week":3,"warnings":[]}}`
 
 func matchupsJSON(week string) string {
 	return `{"data":[{"week":` + week + `,
@@ -338,5 +339,25 @@ func TestLeaguesPageBadges(t *testing.T) {
 	mustContain(t, body, `class="badge espn">ESPN`, `class="badge sleeper">Sleeper`, `class="league-card" href="/league/espn:1"`)
 	if strings.Index(body, "Office League") > strings.Index(body, "Dynasty") {
 		t.Error("ESPN leagues should be listed before Sleeper leagues")
+	}
+}
+
+func TestLeaguePagePlayoffContext(t *testing.T) {
+	_, h := newTestHandler(t)
+	_, body := get(t, h, "/league/espn:1") // week 3 is the playoff start week
+	mustContain(t, body, "3rd · 9-4", `class="tag playoff"`, "Playoffs")
+	_, body = get(t, h, "/league/espn:1?week=2")
+	if strings.Contains(body, `class="tag playoff"`) {
+		t.Error("week 2 is before the playoff start; no playoff tag expected")
+	}
+	mustContain(t, body, "3rd · 9-4")
+}
+
+func TestLeaguePageCurrentWeekMarker(t *testing.T) {
+	_, h := newTestHandler(t)
+	_, body := get(t, h, "/league/espn:1?week=2")
+	mustContain(t, body, "Week 3 (current)")
+	if strings.Contains(body, "Week 2 (current)") {
+		t.Error("only the live week gets the marker")
 	}
 }

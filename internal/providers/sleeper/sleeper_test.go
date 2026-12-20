@@ -109,7 +109,13 @@ func TestLeague(t *testing.T) {
 	if l.ID != "sleeper:111" || l.Name != "Dynasty Bros" || l.Season != 2026 || l.Sport != domain.SportNFL {
 		t.Fatalf("League header = %+v", l)
 	}
-	wantTeams := []domain.Team{{ID: "1", Name: "Gridiron Gurus", Owner: "Varun", Mine: true}, {ID: "2", Name: "Sam", Owner: "Sam"}}
+	wantTeams := []domain.Team{
+		{ID: "1", Name: "Gridiron Gurus", Owner: "Varun", Mine: true, Record: domain.Record{Wins: 9, Losses: 3, Ties: 1}, Rank: 2},
+		{ID: "2", Name: "Sam", Owner: "Sam", Record: domain.Record{Wins: 10, Losses: 3}, Rank: 1},
+	}
+	if l.PlayoffStartWeek != 15 || l.PlayoffTeams != 6 {
+		t.Errorf("playoffs = start %d, teams %d; want 15, 6", l.PlayoffStartWeek, l.PlayoffTeams)
+	}
 	if !reflect.DeepEqual(l.Teams, wantTeams) {
 		t.Fatalf("Teams = %+v", l.Teams)
 	}
@@ -282,5 +288,39 @@ func TestUserIDLookedUpOnce(t *testing.T) {
 	}
 	if n := hits("/v1/user/varun"); n != 1 {
 		t.Fatalf("user lookups = %d, want 1", n)
+	}
+}
+
+func TestLeagueRankOrdering(t *testing.T) {
+	st := func(w int, fpts, dec int) rosterSettingsJSON {
+		return rosterSettingsJSON{Wins: w, Losses: 13 - w, Fpts: fpts, FptsDecimal: dec}
+	}
+	rs := []rosterJSON{
+		{RosterID: 4, Settings: st(8, 1000, 0)},
+		{RosterID: 2, Settings: st(8, 1000, 0)},  // ties roster 4 on wins and points: lower ID first
+		{RosterID: 3, Settings: st(8, 1100, 50)}, // same wins, more points
+		{RosterID: 1, Settings: st(9, 900, 0)},   // most wins
+	}
+	got := rankRosters(rs)
+	want := map[int]int{1: 1, 3: 2, 2: 3, 4: 4}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("ranks = %v, want %v", got, want)
+	}
+}
+
+func TestLeagueRankUnknownBeforeAnyGames(t *testing.T) {
+	got := rankRosters([]rosterJSON{{RosterID: 1}, {RosterID: 2}})
+	if got[1] != 0 || got[2] != 0 {
+		t.Fatalf("ranks = %v, want all 0 (unknown) when no games played", got)
+	}
+}
+
+func TestLeagueRankCountsTiesAsHalfWins(t *testing.T) {
+	rs := []rosterJSON{
+		{RosterID: 1, Settings: rosterSettingsJSON{Wins: 9, Losses: 4, Fpts: 1500}},          // .692
+		{RosterID: 2, Settings: rosterSettingsJSON{Wins: 9, Losses: 3, Ties: 1, Fpts: 1000}}, // .731, fewer points
+	}
+	if got := rankRosters(rs); got[2] != 1 || got[1] != 2 {
+		t.Fatalf("ranks = %v, want the 9-3-1 team ahead of 9-4-0", got)
 	}
 }

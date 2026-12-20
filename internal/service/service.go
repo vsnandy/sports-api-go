@@ -36,7 +36,7 @@ type PlayerIndex interface {
 
 const (
 	ttlState      = 5 * time.Minute
-	ttlLeague     = time.Hour
+	ttlLeague     = 15 * time.Minute
 	ttlRosters    = 5 * time.Minute
 	ttlMatchups   = time.Minute
 	ttlStatsFinal = 12 * time.Hour
