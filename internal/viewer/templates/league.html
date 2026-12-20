@@ -1,6 +1,6 @@
 {{template "head" .Name}}
 <div class="card">
-<a href="/">← All leagues</a>
+<a href="{{.LeaguesHref}}">← All leagues</a>
 <h1>{{.Name}}</h1>
 <div class="muted">{{.Season}} · week {{.Week}}{{if eq .Week .CurrentWeek}} · current week{{end}}{{if .Standing}} · {{.Standing}}{{end}}{{if .Playoffs}} <span class="tag playoff">Playoffs</span>{{end}}</div>
 <div class="nav">

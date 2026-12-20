@@ -69,6 +69,19 @@ type leagueView struct {
 }
 
 func buildLeagueView(lg domain.League, ms []domain.Matchup, meta Meta, current int) leagueView {
+	ID, Name                                     string
+	Season, Week, Prev, Next                     int
+	LeaguesHref, PrevHref, NextHref, RefreshHref string
+	Weeks                                        []weekOption
+	Warnings                                     []string
+	Matchups                                     []matchupView
+	Rules                                        []ruleView
+	ByPosition                                   []positionRules
+	Derived                                      []derivedView
+	Unsupported                                  []string
+}
+
+func buildLeagueView(lg domain.League, ms []domain.Matchup, meta Meta, links linker) leagueView {
 	names := map[string]string{}
 	for _, t := range lg.Teams {
 		names[t.ID] = t.Name
