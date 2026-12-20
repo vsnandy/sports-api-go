@@ -252,7 +252,7 @@ func TestRootingFlagsPlayoffAppearances(t *testing.T) {
 		lw.League.PlayoffStartWeek = start
 		return lw
 	}
-	v := buildRooting(2026, 0, []leagueWeek{mk("espn:1", "A", 15), mk("espn:2", "B", 0)}, nil)
+	v := buildRooting(2026, 0, []leagueWeek{mk("espn:1", "A", 15), mk("espn:2", "B", 0)}, nil, liveLinker{})
 	if len(v.Players) != 1 {
 		t.Fatalf("players = %+v", v.Players)
 	}
@@ -260,7 +260,7 @@ func TestRootingFlagsPlayoffAppearances(t *testing.T) {
 	if !apps[0].Playoff || apps[1].Playoff {
 		t.Errorf("week 15: playoff flags = %v/%v, want true/false", apps[0].Playoff, apps[1].Playoff)
 	}
-	early := buildRooting(2026, 0, []leagueWeek{mk("espn:1", "A", 16), mk("espn:2", "B", 0)}, nil)
+	early := buildRooting(2026, 0, []leagueWeek{mk("espn:1", "A", 16), mk("espn:2", "B", 0)}, nil, liveLinker{})
 	if a := early.Players[0].Apps; a[0].Playoff || a[1].Playoff {
 		t.Errorf("before the playoff start: flags = %v/%v, want false/false", a[0].Playoff, a[1].Playoff)
 	}
@@ -278,6 +278,8 @@ func TestRootingPageShowsPlayoffBadge(t *testing.T) {
 	if n := strings.Count(body, `<i class="po">Playoffs</i>`); n != 2 { // two shared starters, one playoff league
 		t.Errorf("playoff badges = %d, want 2", n)
 	}
+}
+
 func TestLeaguesPageRootingLinkUsesStaticLinker(t *testing.T) {
 	_, srv := newFakeAPI(t)
 	h := NewStaticHandler(&Client{BaseURL: srv.URL, APIKey: "k", HTTP: &http.Client{Timeout: 5 * time.Second}}, "/sports-api-go/")

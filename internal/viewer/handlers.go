@@ -147,7 +147,7 @@ func (s *server) league(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	s.render(w, http.StatusOK, "league.html", buildLeagueView(lg, ms, meta, lgMeta.Week))
+	s.render(w, http.StatusOK, "league.html", buildLeagueView(lg, ms, meta, lgMeta.Week, s.links))
 }
 
 func (s *server) fail(w http.ResponseWriter, err error) {

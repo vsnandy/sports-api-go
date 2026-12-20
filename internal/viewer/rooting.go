@@ -96,7 +96,7 @@ func buildRooting(season, reqWeek int, lws []leagueWeek, warnings []string, link
 			continue
 		}
 		v.Counted++
-		href := fmt.Sprintf("/league/%s?week=%d", url.PathEscape(lw.ID), v.Week)
+		href := links.league(lw.ID, v.Week)
 		playoff := isPlayoffWeek(lw.League.PlayoffStartWeek, v.Week)
 		add := func(s domain.MatchupSide, isFor bool) {
 			for _, e := range s.Roster.Starters {

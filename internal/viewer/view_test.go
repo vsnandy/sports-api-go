@@ -57,7 +57,7 @@ func TestBuildLeagueViewFlags(t *testing.T) {
 		}}, Away: domain.MatchupSide{TeamID: "2", Points: 0}},
 		{Home: domain.MatchupSide{TeamID: "1", Points: 10}, Away: domain.MatchupSide{TeamID: "2", Points: 10}},
 	}
-	v := buildLeagueView(lg, ms, Meta{Week: 3}, liveLinker{})
+	v := buildLeagueView(lg, ms, Meta{Week: 3}, 3, liveLinker{})
 	m := v.Matchups[0]
 	if !m.Home.Leading || m.Away.Leading {
 		t.Errorf("22 vs 0: leading = %v/%v, want true/false", m.Home.Leading, m.Away.Leading)
@@ -122,7 +122,7 @@ func TestBuildLeagueViewStanding(t *testing.T) {
 		{"rank unknown", domain.League{Teams: []domain.Team{team(true, 0)}}, 15, "", false},
 	}
 	for _, c := range cases {
-		v := buildLeagueView(c.lg, nil, Meta{Week: c.week}, 14)
+		v := buildLeagueView(c.lg, nil, Meta{Week: c.week}, 14, liveLinker{})
 		if v.Standing != c.standing || v.Playoffs != c.playoffs || v.CurrentWeek != 14 {
 			t.Errorf("%s: standing %q playoffs %v current %d; want %q %v 14", c.name, v.Standing, v.Playoffs, v.CurrentWeek, c.standing, c.playoffs)
 		}
