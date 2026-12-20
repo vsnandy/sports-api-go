@@ -139,6 +139,7 @@ func (c *Client) League(ctx context.Context, nativeID string, season int) (domai
 			Record: domain.Record{Wins: t.Record.Overall.Wins, Losses: t.Record.Overall.Losses, Ties: t.Record.Overall.Ties},
 			Rank:   t.PlayoffSeed})
 	}
+	clearUnplayedRanks(teams)
 	conv := convertScoring(l.Settings.ScoringSettings.ScoringItems)
 	playoffStart := 0
 	if n := l.Settings.ScheduleSettings.MatchupPeriodCount; n > 0 {
@@ -417,4 +418,15 @@ func breakdownFromApplied(applied map[string]float64) map[string]float64 {
 // team owner's member ID compare equal however either is written.
 func normSWID(s string) string {
 	return strings.ToLower(strings.Trim(strings.TrimSpace(s), "{}"))
+}
+
+// clearUnplayedRanks zeroes every rank when no team has played a game: ESPN seeds teams
+// before the season starts, and that seed isn't a standing.
+func clearUnplayedRanks(teams []domain.Team) {
+	if slices.ContainsFunc(teams, func(t domain.Team) bool { return t.Record.Wins+t.Record.Losses+t.Record.Ties > 0 }) {
+		return
+	}
+	for i := range teams {
+		teams[i].Rank = 0
+	}
 }

@@ -289,3 +289,16 @@ func TestLeagueDoesNotExposeSWID(t *testing.T) {
 		t.Errorf("league JSON missing mine flag: %s", b)
 	}
 }
+
+func TestLeagueRankUnknownBeforeAnyGames(t *testing.T) {
+	teams := []domain.Team{{ID: "1", Rank: 1}, {ID: "2", Rank: 2}}
+	clearUnplayedRanks(teams)
+	if teams[0].Rank != 0 || teams[1].Rank != 0 {
+		t.Fatalf("ranks = %d, %d; want 0 (unknown) when no games played", teams[0].Rank, teams[1].Rank)
+	}
+	teams = []domain.Team{{ID: "1", Rank: 1, Record: domain.Record{Wins: 1}}, {ID: "2", Rank: 2}}
+	clearUnplayedRanks(teams)
+	if teams[0].Rank != 1 || teams[1].Rank != 2 {
+		t.Fatalf("ranks = %d, %d; want unchanged once a game is played", teams[0].Rank, teams[1].Rank)
+	}
+}

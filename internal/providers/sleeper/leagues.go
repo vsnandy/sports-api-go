@@ -51,13 +51,22 @@ type rosterSettingsJSON struct {
 	FptsDecimal int `json:"fpts_decimal"`
 }
 
-// rankRosters ranks rosters by wins, then points for, then lower roster ID, since
+// winPct counts a tie as half a win; 0 before any game.
+func winPct(s rosterSettingsJSON) float64 {
+	games := s.Wins + s.Losses + s.Ties
+	if games == 0 {
+		return 0
+	}
+	return (float64(s.Wins) + 0.5*float64(s.Ties)) / float64(games)
+}
+
+// rankRosters ranks rosters by win percentage (ties count half), then points for, then lower roster ID, since
 // Sleeper reports no rank itself. It maps roster ID to a 1-based rank.
 func rankRosters(rs []rosterJSON) map[int]int {
 	sorted := slices.Clone(rs)
 	slices.SortFunc(sorted, func(a, b rosterJSON) int {
 		return cmp.Or(
-			cmp.Compare(b.Settings.Wins, a.Settings.Wins),
+			cmp.Compare(winPct(b.Settings), winPct(a.Settings)),
 			cmp.Compare(b.Settings.Fpts*100+b.Settings.FptsDecimal, a.Settings.Fpts*100+a.Settings.FptsDecimal),
 			cmp.Compare(a.RosterID, b.RosterID),
 		)

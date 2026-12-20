@@ -314,3 +314,13 @@ func TestLeagueRankUnknownBeforeAnyGames(t *testing.T) {
 		t.Fatalf("ranks = %v, want all 0 (unknown) when no games played", got)
 	}
 }
+
+func TestLeagueRankCountsTiesAsHalfWins(t *testing.T) {
+	rs := []rosterJSON{
+		{RosterID: 1, Settings: rosterSettingsJSON{Wins: 9, Losses: 4, Fpts: 1500}},          // .692
+		{RosterID: 2, Settings: rosterSettingsJSON{Wins: 9, Losses: 3, Ties: 1, Fpts: 1000}}, // .731, fewer points
+	}
+	if got := rankRosters(rs); got[2] != 1 || got[1] != 2 {
+		t.Fatalf("ranks = %v, want the 9-3-1 team ahead of 9-4-0", got)
+	}
+}
