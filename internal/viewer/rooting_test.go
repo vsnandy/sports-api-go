@@ -225,8 +225,13 @@ func TestRootingNoSharedPlayers(t *testing.T) {
 }
 
 func TestRootingBeforeRedeploy(t *testing.T) {
-	_, h := newTestHandler(t) // its leagues carry no mine flag; sleeper:2 is a 404
-	code, body := get(t, h, "/rooting")
+	// espn:1 carries no mine flag (an API predating it); sleeper:2 is a 404
+	routes := map[string]string{
+		"/v1/nfl/leagues":                 `{"data":[{"id":"espn:1","platform":"espn","season":2026,"name":"Office League"},{"id":"sleeper:2","platform":"sleeper","season":2026,"name":"Dynasty"}],"meta":{"season":2026,"warnings":[]}}`,
+		"/v1/nfl/leagues/espn:1":          strings.Replace(leagueJSON, `"mine":true,`, ``, 1),
+		"/v1/nfl/leagues/espn:1/matchups": matchupsJSON("3"),
+	}
+	code, body := get(t, newRootingHandler(t, routes), "/rooting")
 	if code != 200 {
 		t.Fatalf("status %d: %s", code, body)
 	}

@@ -125,7 +125,8 @@ func (s *server) league(w http.ResponseWriter, r *http.Request) {
 	}
 	base := "/v1/nfl/leagues/" + url.PathEscape(id)
 	var lg domain.League
-	if _, err := s.c.Get(r.Context(), base, nil, &lg); err != nil {
+	lgMeta, err := s.c.Get(r.Context(), base, nil, &lg)
+	if err != nil {
 		s.fail(w, err)
 		return
 	}
@@ -135,7 +136,7 @@ func (s *server) league(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	s.render(w, http.StatusOK, "league.html", buildLeagueView(lg, ms, meta))
+	s.render(w, http.StatusOK, "league.html", buildLeagueView(lg, ms, meta, lgMeta.Week))
 }
 
 func (s *server) fail(w http.ResponseWriter, err error) {

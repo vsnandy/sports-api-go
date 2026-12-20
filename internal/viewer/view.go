@@ -57,6 +57,9 @@ type leagueView struct {
 	ID, Name                 string
 	Season, Week, Prev, Next int
 	Weeks                    []int
+	CurrentWeek              int    // the live NFL week; 0 when unknown
+	Playoffs                 bool   // the viewed week is a playoff week for this league
+	Standing                 string // my rank and record, e.g. "3rd · 9-4"; empty when unknown
 	Warnings                 []string
 	Matchups                 []matchupView
 	Rules                    []ruleView
@@ -65,12 +68,19 @@ type leagueView struct {
 	Unsupported              []string
 }
 
-func buildLeagueView(lg domain.League, ms []domain.Matchup, meta Meta) leagueView {
+func buildLeagueView(lg domain.League, ms []domain.Matchup, meta Meta, current int) leagueView {
 	names := map[string]string{}
 	for _, t := range lg.Teams {
 		names[t.ID] = t.Name
 	}
-	v := leagueView{ID: lg.ID, Name: lg.Name, Season: meta.Season, Week: meta.Week, Warnings: meta.Warnings, Unsupported: lg.UnsupportedRules}
+	v := leagueView{ID: lg.ID, Name: lg.Name, Season: meta.Season, Week: meta.Week, Warnings: meta.Warnings, Unsupported: lg.UnsupportedRules,
+		CurrentWeek: current, Playoffs: isPlayoffWeek(lg.PlayoffStartWeek, meta.Week)}
+	for _, t := range lg.Teams {
+		if t.Mine && t.Rank > 0 {
+			v.Standing = ordinal(t.Rank) + " · " + recordText(t.Record)
+			break
+		}
+	}
 	v.Prev, v.Next, v.Weeks = weekNav(v.Week)
 	for _, m := range ms {
 		home, away := buildSide(m.Home, names), buildSide(m.Away, names)
@@ -91,6 +101,32 @@ func buildLeagueView(lg domain.League, ms []domain.Matchup, meta Meta) leagueVie
 		v.Derived = append(v.Derived, derivedView{Label: Label(d.Key), From: Label(d.From), Range: rangeText(d)})
 	}
 	return v
+}
+
+// isPlayoffWeek reports whether week is a playoff week; start 0 means the platform didn't say.
+func isPlayoffWeek(start, week int) bool { return start > 0 && week >= start }
+
+func ordinal(n int) string {
+	suffix := "th"
+	if n%100 < 11 || n%100 > 13 {
+		switch n % 10 {
+		case 1:
+			suffix = "st"
+		case 2:
+			suffix = "nd"
+		case 3:
+			suffix = "rd"
+		}
+	}
+	return fmt.Sprintf("%d%s", n, suffix)
+}
+
+// recordText is "W-L", or "W-L-T" when there are ties.
+func recordText(r domain.Record) string {
+	if r.Ties > 0 {
+		return fmt.Sprintf("%d-%d-%d", r.Wins, r.Losses, r.Ties)
+	}
+	return fmt.Sprintf("%d-%d", r.Wins, r.Losses)
 }
 
 func buildSide(s domain.MatchupSide, names map[string]string) sideView {
