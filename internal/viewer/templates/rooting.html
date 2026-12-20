@@ -16,7 +16,7 @@
 {{template "avatar" .}}
 <span class="who"><span class="name">{{.Name}}</span><span class="sub">{{.NFLTeam}}</span></span>
 <span class="net {{if gt .Net 0}}pos{{else if lt .Net 0}}neg{{else}}zero{{end}}">{{net .Net}}<small>{{.For}} for · {{.Against}} against</small></span>
-<div class="apps">{{range .Apps}}<a class="chip {{if .For}}for{{else}}against{{end}}" href="{{.Href}}">{{.League}}<b>{{pts .Points}}</b></a>{{end}}</div>
+<div class="apps">{{range .Apps}}<a class="chip {{if .For}}for{{else}}against{{end}}" href="{{.Href}}">{{.League}}{{if .Playoff}}<i class="po">Playoffs</i>{{end}}<b>{{pts .Points}}</b></a>{{end}}</div>
 </div>
 {{end}}
 {{template "foot"}}

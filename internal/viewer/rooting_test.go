@@ -243,3 +243,39 @@ func TestLeaguesPageLinksRooting(t *testing.T) {
 	_, body := get(t, h, "/")
 	mustContain(t, body, `href="/rooting"`, "Rooting guide")
 }
+
+func TestRootingFlagsPlayoffAppearances(t *testing.T) {
+	mahomes := starter(sid("4046"), "Patrick Mahomes", nil, 18)
+	mk := func(id, name string, start int) leagueWeek {
+		lw := mkLeague(id, name, domain.PlatformESPN, 15, "1",
+			domain.Matchup{Home: side("1", []domain.RosterEntry{mahomes}, nil), Away: side("2", nil, nil)})
+		lw.League.PlayoffStartWeek = start
+		return lw
+	}
+	v := buildRooting(2026, 0, []leagueWeek{mk("espn:1", "A", 15), mk("espn:2", "B", 0)}, nil)
+	if len(v.Players) != 1 {
+		t.Fatalf("players = %+v", v.Players)
+	}
+	apps := v.Players[0].Apps
+	if !apps[0].Playoff || apps[1].Playoff {
+		t.Errorf("week 15: playoff flags = %v/%v, want true/false", apps[0].Playoff, apps[1].Playoff)
+	}
+	early := buildRooting(2026, 0, []leagueWeek{mk("espn:1", "A", 16), mk("espn:2", "B", 0)}, nil)
+	if a := early.Players[0].Apps; a[0].Playoff || a[1].Playoff {
+		t.Errorf("before the playoff start: flags = %v/%v, want false/false", a[0].Playoff, a[1].Playoff)
+	}
+}
+
+func TestRootingPageShowsPlayoffBadge(t *testing.T) {
+	routes := map[string]string{
+		"/v1/nfl/leagues":                 `{"data":[{"id":"espn:1","platform":"espn","season":2026,"name":"Office League"},{"id":"espn:2","platform":"espn","season":2026,"name":"Other"}],"meta":{"season":2026,"warnings":[]}}`,
+		"/v1/nfl/leagues/espn:1":          leagueJSON, // playoffStartWeek 3
+		"/v1/nfl/leagues/espn:1/matchups": matchupsJSON("WEEK"),
+		"/v1/nfl/leagues/espn:2":          strings.Replace(leagueJSON, `"playoffStartWeek":3`, `"playoffStartWeek":0`, 1),
+		"/v1/nfl/leagues/espn:2/matchups": matchupsJSON("WEEK"),
+	}
+	_, body := get(t, newRootingHandler(t, routes), "/rooting?week=3")
+	if n := strings.Count(body, `<i class="po">Playoffs</i>`); n != 2 { // two shared starters, one playoff league
+		t.Errorf("playoff badges = %d, want 2", n)
+	}
+}
