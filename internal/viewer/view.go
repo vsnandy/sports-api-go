@@ -54,25 +54,13 @@ type positionRules struct {
 type derivedView struct{ Label, From, Range string }
 
 type leagueView struct {
-	ID, Name                 string
-	Season, Week, Prev, Next int
-	Weeks                    []int
-	CurrentWeek              int    // the live NFL week; 0 when unknown
-	Playoffs                 bool   // the viewed week is a playoff week for this league
-	Standing                 string // my rank and record, e.g. "3rd · 9-4"; empty when unknown
-	Warnings                 []string
-	Matchups                 []matchupView
-	Rules                    []ruleView
-	ByPosition               []positionRules
-	Derived                  []derivedView
-	Unsupported              []string
-}
-
-func buildLeagueView(lg domain.League, ms []domain.Matchup, meta Meta, current int) leagueView {
 	ID, Name                                     string
 	Season, Week, Prev, Next                     int
 	LeaguesHref, PrevHref, NextHref, RefreshHref string
 	Weeks                                        []weekOption
+	CurrentWeek                                  int    // the live NFL week; 0 when unknown
+	Playoffs                                     bool   // the viewed week is a playoff week for this league
+	Standing                                     string // my rank and record, e.g. "3rd · 9-4"; empty when unknown
 	Warnings                                     []string
 	Matchups                                     []matchupView
 	Rules                                        []ruleView
@@ -81,12 +69,12 @@ func buildLeagueView(lg domain.League, ms []domain.Matchup, meta Meta, current i
 	Unsupported                                  []string
 }
 
-func buildLeagueView(lg domain.League, ms []domain.Matchup, meta Meta, links linker) leagueView {
+func buildLeagueView(lg domain.League, ms []domain.Matchup, meta Meta, current int, links linker) leagueView {
 	names := map[string]string{}
 	for _, t := range lg.Teams {
 		names[t.ID] = t.Name
 	}
-	v := leagueView{ID: lg.ID, Name: lg.Name, Season: meta.Season, Week: meta.Week, Warnings: meta.Warnings, Unsupported: lg.UnsupportedRules,
+	v := leagueView{ID: lg.ID, Name: lg.Name, Season: meta.Season, Week: meta.Week, LeaguesHref: links.leagues(), Warnings: meta.Warnings, Unsupported: lg.UnsupportedRules,
 		CurrentWeek: current, Playoffs: isPlayoffWeek(lg.PlayoffStartWeek, meta.Week)}
 	for _, t := range lg.Teams {
 		if t.Mine && t.Rank > 0 {
@@ -94,7 +82,7 @@ func buildLeagueView(lg domain.League, ms []domain.Matchup, meta Meta, links lin
 			break
 		}
 	}
-	v.Prev, v.Next, v.Weeks = weekNav(v.Week)
+	v.Prev, v.Next, v.PrevHref, v.NextHref, v.RefreshHref, v.Weeks = weekLinks(v.Week, func(w int) string { return links.league(lg.ID, w) })
 	for _, m := range ms {
 		home, away := buildSide(m.Home, names), buildSide(m.Away, names)
 		home.Leading = home.Points >= away.Points
